@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!-- Définit le type de document et la version de HTML (HTML5) -->
+<html lang="fr">
+<!-- La balise racine de la page, avec la langue définie sur "français" -->
+
+<head>
+    <!-- Contient les métadonnées et les liens vers les ressources externes -->
+    <meta charset="UTF-8">
+    <!-- Définit l'encodage des caractères en UTF-8 pour une compatibilité maximale -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Assure un affichage correct sur les appareils mobiles en adaptant la largeur à celle de l'appareil -->
+    <title>Comparateur de Texte Avancé</title>
+    <!-- Le titre qui apparaît dans l'onglet du navigateur -->
+
+    <!-- Lien vers la feuille de style externe pour la mise en forme de la page -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Intégration de Highlight.js pour la coloration syntaxique -->
+    <!-- 1. Thème CSS (vous pouvez choisir d'autres thèmes sur le site de Highlight.js) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <!-- 2. Script Highlight.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+</head>
+
+<body>
+    <!-- Le contenu visible de la page web -->
+
+    <header>
+        <!-- En-tête de la page -->
+        <h1>Comparateur de Texte Avancé 🧐</h1>
+    </header>
+
+    <main>
+        <!-- Contenu principal de la page -->
+
+        <!-- Zone des options de comparaison -->
+        <div class="options-container">
+            <div class="option-group">
+                <label for="languageSelect">Langage :</label>
+                <select id="languageSelect">
+                    <option value="auto">Détection auto</option>
+                    <option value="javascript">JavaScript</option>
+                    <option value="python">Python</option>
+                    <option value="html">HTML</option>
+                    <option value="css">CSS</option>
+                    <option value="sql">SQL</option>
+                    <option value="java">Java</option>
+                    <option value="cpp">C++</option>
+                    <option value="php">PHP</option>
+                    <option value="plaintext">Texte brut</option>
+                </select>
+            </div>
+            <label class="checkbox-label">
+                <input type="checkbox" id="lineByLine"> Ligne par ligne
+            </label>
+            <label class="checkbox-label">
+                <input type="checkbox" id="ignoreCase"> Ignorer la casse
+            </label>
+            <label class="checkbox-label">
+                <input type="checkbox" id="ignoreWhitespace"> Ignorer les espaces
+            </label>
+        </div>
+
+        <!-- Conteneur pour les zones de saisie de texte -->
+        <div class="input-container">
+            <!-- Groupe pour le premier texte (original) -->
+            <div class="text-area-group">
+                <label for="texte1">Texte Original (1) :</label>
+                <textarea id="texte1" rows="10" placeholder="Entrez le premier texte ou code ici..."></textarea>
+            </div>
+            <!-- Groupe pour le second texte (modifié) -->
+            <div class="text-area-group">
+                <label for="texte2">Texte Modifié (2) :</label>
+                <textarea id="texte2" rows="10" placeholder="Entrez le second texte ou code ici..."></textarea>
+            </div>
+        </div>
+
+        <!-- Conteneur pour les boutons d'action principaux -->
+        <div class="button-group">
+            <button id="comparerBtn">Comparer les Textes</button>
+            <button id="effacerBtn" class="secondary-btn">Effacer</button>
+        </div>
+
+        <!-- Indicateur de chargement (caché par défaut) -->
+        <div id="loadingSpinner" class="hidden">
+            <div class="spinner"></div>
+            <p>Comparaison en cours...</p>
+        </div>
+
+        <!-- Barre d'outils de résultats (Stats et Navigation) - Visible après comparaison -->
+        <div id="resultsToolbar" class="hidden">
+            <div class="stats-group">
+                <span class="stat-item">Ajouts : <strong id="statAdded" class="text-added">0</strong></span>
+                <span class="stat-item">Suppressions : <strong id="statRemoved" class="text-removed">0</strong></span>
+            </div>
+            <div class="nav-group">
+                <button id="prevDiffBtn" disabled>⬆ Précédent</button>
+                <span id="diffCounter">0 / 0</span>
+                <button id="nextDiffBtn" disabled>Suivant ⬇</button>
+            </div>
+        </div>
+
+        <!-- Conteneur pour afficher les résultats de la comparaison -->
+        <div class="result-container">
+            <!-- Zone d'affichage pour le premier texte -->
+            <div class="comparison-wrapper">
+                <h3>Original</h3>
+                <div class="comparison-output" id="output1"></div>
+            </div>
+            <!-- Zone d'affichage pour le second texte -->
+            <div class="comparison-wrapper">
+                <h3>Modifié</h3>
+                <div class="comparison-output" id="output2"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Lien vers le fichier JavaScript externe -->
+    <script src="script.js"></script>
+</body>
+
+</html>
