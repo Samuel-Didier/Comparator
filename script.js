@@ -50,15 +50,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
 /**
  * Gère le clic sur le bouton "Comparer".
- * Affiche le spinner, attend un court instant pour laisser le UI se mettre à jour,
- * puis lance la comparaison.
  */
 function handleCompareClick() {
     // Affiche le spinner de chargement
     document.getElementById('loadingSpinner').classList.remove('hidden');
     document.getElementById('resultsToolbar').classList.add('hidden');
-    
-    // Utilise setTimeout pour permettre au navigateur d'afficher le spinner avant de bloquer le thread avec le calcul
+
+    // Utilise setTimeout pour permettre au navigateur d'afficher le spinner avant de bloquer le thread
     setTimeout(() => {
         comparerTextes();
         // Cache le spinner une fois terminé
@@ -81,19 +79,77 @@ function effacerChamps() {
     document.getElementById('prevDiffBtn').disabled = true;
     document.getElementById('nextDiffBtn').disabled = true;
     document.getElementById('resultsToolbar').classList.add('hidden');
+    // Remettre le select sur auto
+    document.getElementById('languageSelect').value = 'auto';
     currentDiffIndex = -1;
     diffElements = [];
+}
+
+/**
+ * Détecte le langage à partir du texte et met à jour le menu déroulant.
+ */
+function reDetectLanguage() {
+    const select = document.getElementById('languageSelect');
+    const texte1 = document.getElementById('texte1').value;
+    const texte2 = document.getElementById('texte2').value;
+
+    // On essaie de détecter sur le texte le plus long pour plus de précision
+    const textToDetect = texte1.length > texte2.length ? texte1 : texte2;
+    if (textToDetect.trim().length === 0) {
+        select.value = 'auto'; // Si pas de texte, on remet sur auto
+        return;
+    }
+
+    const detectionResult = hljs.highlightAuto(textToDetect);
+    const detectedLang = detectionResult.language;
+
+    // Si un langage est détecté, on essaie de mettre à jour le select
+    if (detectedLang) {
+        // Vérifie si l'option existe dans notre select avant de la changer
+        let matchFound = false;
+        for (let i = 0; i < select.options.length; i++) {
+            if (select.options[i].value === detectedLang) {
+                select.value = detectedLang;
+                matchFound = true;
+                break;
+            }
+        }
+
+        // Gestion des alias courants si pas de match direct
+        if (!matchFound) {
+            const aliasMap = {
+                'js': 'javascript',
+                'py': 'python',
+                'xml': 'html'
+            };
+            if (aliasMap[detectedLang]) {
+                const mappedLang = aliasMap[detectedLang];
+                // Vérifier si le mappedLang existe dans le select
+                if (document.querySelector(`#languageSelect option[value="${mappedLang}"]`)) {
+                    select.value = mappedLang;
+                } else {
+                    select.value = 'auto'; // Si même l'alias n'est pas trouvé, on reste sur auto
+                }
+            } else {
+                select.value = 'auto'; // Si pas de correspondance, on reste sur auto
+            }
+        }
+    } else {
+        select.value = 'auto'; // Si rien n'est détecté, on s'assure que le select est sur auto
+    }
 }
 
 /**
  * Fonction principale de comparaison.
  */
 function comparerTextes() {
+    // --- Détection inconditionnelle du langage à chaque clic ---
+    reDetectLanguage();
+    
+    // On lit la valeur du select APRÈS la détection
+    const selectedLanguage = document.getElementById('languageSelect').value;
     const texte1 = document.getElementById('texte1').value;
     const texte2 = document.getElementById('texte2').value;
-    
-    // Récupération des options
-    const language = document.getElementById('languageSelect').value;
     const ignoreCase = document.getElementById('ignoreCase').checked;
     const ignoreWhitespace = document.getElementById('ignoreWhitespace').checked;
     const lineByLine = document.getElementById('lineByLine').checked;
@@ -112,37 +168,32 @@ function comparerTextes() {
     let removedCount = 0;
 
     // Réinitialisation pour la navigation
-    diffElements = []; 
+    diffElements = [];
     currentDiffIndex = -1;
 
     diffs.forEach((part, index) => {
-        // Applique la coloration syntaxique AVANT d'échapper le HTML
-        const highlightedValue = highlightSyntax(part.value, language);
-        
+        // Applique la coloration syntaxique avec le langage (détecté ou choisi)
+        const highlightedValue = highlightSyntax(part.value, selectedLanguage);
+
         // Création d'un ID unique pour chaque différence pour la navigation
         const diffId = `diff-${index}`;
-        
-        // Si on compare ligne par ligne, on s'assure que le style s'applique à toute la ligne (block)
-        // Sinon, c'est inline (span)
+
         const tag = lineByLine ? 'div' : 'span';
         const displayClass = lineByLine ? 'diff-line' : '';
 
         if (part.added) {
             html2 += `<${tag} id="${diffId}" class="added ${displayClass}">${highlightedValue || '&nbsp;'}</${tag}>`;
-            // Si ligne par ligne, on ajoute une ligne vide correspondante dans l'autre panneau pour garder l'alignement
             if (lineByLine) html1 += `<div class="empty-line">&nbsp;</div>`;
-            
+
             addedCount++;
             diffElements.push({ id: diffId, side: 'right' });
         } else if (part.removed) {
             html1 += `<${tag} id="${diffId}" class="removed ${displayClass}">${highlightedValue || '&nbsp;'}</${tag}>`;
-            // Si ligne par ligne, on ajoute une ligne vide correspondante dans l'autre panneau
             if (lineByLine) html2 += `<div class="empty-line">&nbsp;</div>`;
 
             removedCount++;
             diffElements.push({ id: diffId, side: 'left' });
         } else {
-            // Texte inchangé
             html1 += highlightedValue;
             html2 += highlightedValue;
         }
@@ -160,31 +211,24 @@ function comparerTextes() {
 }
 
 /**
- * Applique la coloration syntaxique à un morceau de texte en utilisant Highlight.js.
+ * Applique la coloration syntaxique à un morceau de texte.
  * @param {string} text - Le texte à colorer.
- * @param {string} language - Le langage à utiliser ('auto' pour la détection automatique).
+ * @param {string} language - Le langage à utiliser.
  * @returns {string} - Le HTML du texte coloré.
  */
 function highlightSyntax(text, language) {
-    // Échapper d'abord le texte pour éviter les problèmes avec les caractères spéciaux
     const escapedText = escapeHtml(text);
-    
-    // Si le langage est "plaintext" ou si le texte est vide, pas besoin de colorer
-    if (language === 'plaintext' || !text.trim()) {
+
+    if (language === 'plaintext' || language === 'auto' || !text.trim()) {
+        // Si c'est 'auto' ici (pas détecté) ou plaintext, on renvoie brut
         return escapedText;
     }
 
     try {
-        if (language === 'auto') {
-            // Détection automatique
-            return hljs.highlightAuto(text).value;
-        } else {
-            // Langage spécifique
-            return hljs.highlight(text, { language: language, ignoreIllegals: true }).value;
-        }
+        // On force le langage maintenant qu'on l'a potentiellement détecté/choisi
+        return hljs.highlight(text, { language: language, ignoreIllegals: true }).value;
     } catch (e) {
-        // En cas d'erreur (ex: langage non supporté), retourne le texte échappé
-        console.error("Erreur de coloration syntaxique:", e);
+        // Fallback
         return escapedText;
     }
 }
@@ -195,9 +239,9 @@ function highlightSyntax(text, language) {
 function updateNavigationState() {
     const totalDiffs = diffElements.length;
     const counterText = totalDiffs > 0 ? `${currentDiffIndex + 1} / ${totalDiffs}` : "0 / 0";
-    
+
     document.getElementById('diffCounter').textContent = counterText;
-    
+
     document.getElementById('prevDiffBtn').disabled = totalDiffs === 0 || currentDiffIndex <= 0;
     document.getElementById('nextDiffBtn').disabled = totalDiffs === 0 || currentDiffIndex >= totalDiffs - 1;
 }
@@ -226,7 +270,7 @@ function navigateDiff(direction) {
     // Ajoute la surbrillance à la nouvelle différence et fait défiler
     const nextDiff = diffElements[currentDiffIndex];
     const nextEl = document.getElementById(nextDiff.id);
-    
+
     if (nextEl) {
         nextEl.classList.add('current-diff');
         nextEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
